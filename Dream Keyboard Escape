@@ -1,0 +1,156 @@
+local Rayfield = loadstring(game:HttpGet('https://sirius.menu/rayfield'))()
+local placeName = "Dream Keyboard Escape"
+local Syn = Rayfield:CreateWindow({
+   Name = placeName.." | Synapse", -- "Baseplate"
+   Icon = "shield-check",
+   LoadingTitle = "By Synapse",
+   LoadingSubtitle = "RScripts.net",
+   ShowText = "Rayfield",
+   Theme = "AmberGlow",
+   DisableRayfieldPrompts = false,
+   DisableBuildWarnings = false,
+   ScriptID = "sid_qx63x1lvd5ia",
+   ConfigurationSaving = {
+      Enabled = true,
+      FolderName = "Synapse_Rayfield",
+      FileName = placeName -- "Baseplate"
+   },
+   Discord = {
+      Enabled = true,
+      Invite = "5mPYQCb6sZ",
+      RememberJoins = true
+   },
+   KeySystem = false
+})
+local MainTab = Syn:CreateTab("Main", "sparkle")
+-- Rayfield States
+local AutoRebirthEnabled = false
+local AutoFarmSpeedEnabled = false
+local AutoFarmWinsEnabled = false
+local AddSpeedDelay = 0
+-- Services
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Workspace = game:GetService("Workspace")
+local LocalPlayer = Players.LocalPlayer
+-- func
+local function getHighestWinButton()
+    local giveWinsFolder = Workspace:FindFirstChild("GiveWins")
+    if not giveWinsFolder then return nil end
+
+    local highestButton = nil
+    local maxNumber = -1
+
+    for _, child in ipairs(giveWinsFolder:GetChildren()) do
+        if child:IsA("Model") then
+            local numStr = child.Name:match("(%d+)$")
+            if numStr then
+                local num = tonumber(numStr)
+                if num and num > maxNumber then
+                    maxNumber = num
+                    highestButton = child
+                end
+            end
+        end
+    end
+
+    return highestButton
+end
+MainTab:CreateToggle({
+   Name = "Auto Rebirth",
+   CurrentValue = false,
+   Callback = function(Value)
+      AutoRebirthEnabled = Value
+      if AutoRebirthEnabled then
+         task.spawn(function()
+            while AutoRebirthEnabled do
+               local playerGui = LocalPlayer:FindFirstChild("PlayerGui")
+               local notification = playerGui and playerGui:FindFirstChild("GUI") 
+                  and playerGui.GUI:FindFirstChild("HUD")
+                  and playerGui.GUI.HUD:FindFirstChild("Left")
+                  and playerGui.GUI.HUD.Left:FindFirstChild("ButtonsHolder")
+                  and playerGui.GUI.HUD.Left.ButtonsHolder:FindFirstChild("Rebirth")
+                  and playerGui.GUI.HUD.Left.ButtonsHolder.Rebirth:FindFirstChild("Notification")
+
+               if notification and notification.Visible == true then
+                  local rebirthEvent = ReplicatedStorage:FindFirstChild("Events") 
+                     and ReplicatedStorage.Events:FindFirstChild("RequestRebirth")
+                  if rebirthEvent and rebirthEvent:IsA("RemoteFunction") then
+                     rebirthEvent:InvokeServer()
+                  end
+               end
+               task.wait(0.5)
+            end
+         end)
+      end
+   end,
+})
+
+MainTab:CreateToggle({
+   Name = "Auto Farm Speed",
+   CurrentValue = false,
+   Callback = function(Value)
+      AutoFarmSpeedEnabled = Value
+      if AutoFarmSpeedEnabled then
+         task.spawn(function()
+            while AutoFarmSpeedEnabled do
+               local addSpeedEvent = ReplicatedStorage:FindFirstChild("Events") 
+                  and ReplicatedStorage.Events:FindFirstChild("AddSpeed")
+               if addSpeedEvent and addSpeedEvent:IsA("RemoteEvent") then
+                  addSpeedEvent:FireServer()
+               end
+               task.wait(AddSpeedDelay)
+            end
+         end)
+      end
+   end,
+})
+
+MainTab:CreateSlider({
+   Name = "Add Speed Delay",
+   Range = {0, 10}, CurrentValue = 0, Increment = 0.1, Suffix = "s.",
+   Callback = function(Value)
+      AddSpeedDelay = Value
+   end,
+})
+
+MainTab:CreateToggle({
+   Name = "Auto Farm Wins",
+   CurrentValue = false,
+   Callback = function(Value)
+      AutoFarmWinsEnabled = Value
+      
+      if AutoFarmWinsEnabled then
+         task.spawn(function()
+            while AutoFarmWinsEnabled do
+               local targetButton = getHighestWinButton()
+               
+               if targetButton and LocalPlayer.Character and LocalPlayer.Character:FindFirstChild("HumanoidRootPart") then
+                  local hrp = LocalPlayer.Character.HumanoidRootPart
+                  local touchPart = targetButton:FindFirstChild("Touch")
+
+                  if touchPart and touchPart:IsA("BasePart") then
+                     hrp.CFrame = touchPart.CFrame
+                     local touchInterest = touchPart:FindFirstChildOfClass("TouchInterest")
+                     if firetouchinterest and touchInterest then
+                        firetouchinterest(hrp, touchPart, 0)
+                        task.wait()
+                        firetouchinterest(hrp, touchPart, 1)
+                     end
+                  else
+
+                     if targetButton.PrimaryPart then
+                        hrp.CFrame = targetButton.PrimaryPart.CFrame
+                     else
+                        hrp.CFrame = targetButton:GetPivot()
+                     end
+                  end
+               end
+               
+               task.wait(0.02)
+            end
+         end)
+      end
+   end,
+})
+print("Syn: Successfully loaded script for "..placeName)
